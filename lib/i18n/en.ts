@@ -13,6 +13,11 @@ export const en = {
     footer: "Operator console",
   },
   games: {
+    tayjai: {
+      title: "Guess the Executive",
+      description: "Pick an executive, spin the wheel to get a random question, and guess their answer!",
+      meta: "Question wheel · Multiple executives",
+    },
     plinko: {
       title: "คุกกี้เสี่ยงทาย",
       description: "Four players, four balls, one simultaneous drop from random starting points. 60 prize rounds.",

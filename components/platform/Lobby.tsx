@@ -12,6 +12,7 @@ import { PlayerSymbol } from "@/components/players/PlayerSymbol";
 import { FullscreenButton } from "./FullscreenButton";
 import { LanguageToggle } from "./LanguageToggle";
 import { PlinkoArt } from "./PlinkoArt";
+import { TayjaiArt } from "./TayjaiArt";
 
 const MARKS: ShapeKind[] = ["circle", "triangle", "star", "umbrella"];
 const UPCOMING_MARKS: ShapeKind[] = ["star", "umbrella", "triangle"];
@@ -95,7 +96,7 @@ export function Lobby() {
                     className="panel group flex h-full flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-pink hover:shadow-[0_0_40px_-12px_rgba(255,43,120,0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink"
                   >
                     <div className="relative aspect-[200/124] border-b border-line bg-black">
-                      <PlinkoArt />
+                      {game.id === "tayjai" ? <TayjaiArt /> : <PlinkoArt />}
                       <span className="absolute left-3 top-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-white/60">
                         {t.platform.gameSlot} {pad2(i + 1)}
                       </span>
