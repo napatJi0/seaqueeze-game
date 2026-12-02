@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TAYJAI_EXECUTIVES } from "@/data/tayjai/questions";
 import type { TayjaiExecutive } from "@/data/tayjai/questions";
 import { TayjaiGame } from "./TayjaiGame";
-import { clearAllProgress, loadProgress } from "./TayjaiEngine";
+import { clearAllProgress, loadProgress, syncTayjaiFromCloud } from "./TayjaiEngine";
 import Link from "next/link";
 import { ArrowLeft, Play, RotateCcw, X, AlertTriangle } from "lucide-react";
 import { FullscreenButton } from "@/components/platform/FullscreenButton";
@@ -18,11 +18,24 @@ export function TayjaiLobby() {
 
   // Refresh progress counts on mount or when returning from game
   useEffect(() => {
+    let active = true;
     const map: Record<string, number> = {};
     TAYJAI_EXECUTIVES.forEach((exec) => {
       map[exec.id] = loadProgress(exec.id).length;
     });
     setProgressMap(map);
+
+    void syncTayjaiFromCloud().then((progress) => {
+      if (!active || !progress) return;
+      const nextMap: Record<string, number> = {};
+      TAYJAI_EXECUTIVES.forEach((exec) => {
+        nextMap[exec.id] = (progress[exec.id] ?? []).length;
+      });
+      setProgressMap(nextMap);
+    });
+    return () => {
+      active = false;
+    };
   }, [selected]);
 
   const handleResetAll = () => {

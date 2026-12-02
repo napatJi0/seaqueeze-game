@@ -24,6 +24,7 @@ import {
   type Clock,
 } from "@/lib/game-engine/game-state";
 import { secureRandom, type RandomSource } from "@/lib/random";
+import { fetchCloudPlinkoSession, pushCloudPlinkoSession } from "@/lib/storage/cloud-sync";
 import { isIndexedDbAvailable } from "@/lib/storage/database";
 import { IndexedDbGameRepository, MemoryGameRepository, type GameRepository } from "@/lib/storage/persistence";
 import { recoverSession, type RecoveryNotice } from "@/lib/storage/recovery";
@@ -85,6 +86,7 @@ function defaultRepository(): { repo: GameRepository; available: boolean } {
 export function createGameStore(deps: GameStoreDeps = {}): StoreApi<GameStoreState> {
   const random = deps.random ?? secureRandom;
   const clock = deps.clock ?? systemClock;
+  const useCloudSync = !deps.repository && typeof window !== "undefined";
   let repo: GameRepository | null = deps.repository ?? null;
   let storageAvailable = true;
   let saveChain: Promise<void> = Promise.resolve();
@@ -111,6 +113,7 @@ export function createGameStore(deps: GameStoreDeps = {}): StoreApi<GameStoreSta
         .then(async () => {
           try {
             await getRepo().saveSession(snapshot);
+            if (useCloudSync) await pushCloudPlinkoSession(snapshot);
             // Only the most recent snapshot decides the visible save state.
             if (seq === saveSeq) set({ saveState: "saved" });
           } catch {
@@ -158,11 +161,19 @@ export function createGameStore(deps: GameStoreDeps = {}): StoreApi<GameStoreSta
             repo = new MemoryGameRepository();
             storageAvailable = false;
           }
+          let fromCloud = false;
+          if (useCloudSync) {
+            const cloud = await fetchCloudPlinkoSession();
+            if (cloud.configured && cloud.session !== null) {
+              raw = cloud.session;
+              fromCloud = true;
+            }
+          }
           const recovered = recoverSession(raw, clock);
           if (!storageAvailable) notice = "storageUnavailable";
           else if (recovered.notice !== "new" && recovered.notice !== "restored") notice = recovered.notice;
           set({ session: recovered.session, hydrated: true, notice, paused: false });
-          if (recovered.changed) await persist(recovered.session);
+          if (recovered.changed || fromCloud) await persist(recovered.session);
           else set({ saveState: "saved" });
         })();
         return hydrating;

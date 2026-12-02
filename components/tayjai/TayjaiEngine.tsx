@@ -6,7 +6,12 @@ import {
   useRef,
   useCallback,
 } from "react";
-import type { TayjaiExecutive, TayjaiQuestion } from "@/data/tayjai/questions";
+import { TAYJAI_EXECUTIVES, type TayjaiExecutive, type TayjaiQuestion } from "@/data/tayjai/questions";
+import {
+  clearCloudTayjaiProgress,
+  fetchCloudTayjaiProgress,
+  pushCloudTayjaiExecutive,
+} from "@/lib/storage/cloud-sync";
 import { sound } from "@/lib/tayjai/audio";
 
 // ─── Persistence ────────────────────────────────────────────────────────────
@@ -34,11 +39,13 @@ export function saveProgress(id: string, askedIds: string[]) {
     STORAGE_KEY_PREFIX + id,
     JSON.stringify({ executiveId: id, askedIds })
   );
+  void pushCloudTayjaiExecutive(id, askedIds);
 }
 
 export function clearProgress(id: string) {
   if (typeof window === "undefined") return;
   localStorage.removeItem(STORAGE_KEY_PREFIX + id);
+  void clearCloudTayjaiProgress(id);
 }
 
 export function clearAllProgress() {
@@ -51,6 +58,25 @@ export function clearAllProgress() {
     }
   }
   toRemove.forEach((k) => localStorage.removeItem(k));
+  void clearCloudTayjaiProgress();
+}
+
+/** Pull latest Tayjai progress from cloud KV and sync into localStorage. */
+export async function syncTayjaiFromCloud(): Promise<Record<string, string[]> | null> {
+  const { configured, progress } = await fetchCloudTayjaiProgress();
+  if (!configured || typeof window === "undefined") return null;
+  for (const exec of TAYJAI_EXECUTIVES) {
+    const ids = progress[exec.id];
+    if (ids && ids.length > 0) {
+      localStorage.setItem(
+        STORAGE_KEY_PREFIX + exec.id,
+        JSON.stringify({ executiveId: exec.id, askedIds: ids })
+      );
+    } else {
+      localStorage.removeItem(STORAGE_KEY_PREFIX + exec.id);
+    }
+  }
+  return progress;
 }
 
 // ─── Wheel Spin Hook ─────────────────────────────────────────────────────────
@@ -336,6 +362,18 @@ export function useTayjaiGame(executive: TayjaiExecutive) {
   const [askedIds, setAskedIds] = useState<string[]>(() =>
     loadProgress(executive.id)
   );
+
+  useEffect(() => {
+    let active = true;
+    void syncTayjaiFromCloud().then((progress) => {
+      if (active && progress) {
+        setAskedIds(progress[executive.id] ?? []);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [executive.id]);
   const [currentQuestion, setCurrentQuestion] = useState<TayjaiQuestion | null>(
     null
   );
