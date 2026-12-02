@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Pause, Play, RotateCcw, Settings2, Shuffle, Trash2, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Settings2, Shuffle, SkipForward, Trash2, Trophy } from "lucide-react";
 import { TOTAL_ROUNDS } from "@/config/rounds";
 import { useGame } from "@/hooks/useGame";
 import { useT } from "@/hooks/usePreferences";
@@ -14,6 +14,8 @@ export interface ControlAvailability {
   shuffle: boolean;
   retry: boolean;
   next: boolean;
+  prev: boolean;
+  skip: boolean;
   pause: boolean;
   resume: boolean;
   reset: boolean;
@@ -23,19 +25,23 @@ export interface ControlAvailability {
 /** Pure mapping from game state to which operator controls are enabled. */
 export function controlAvailability(input: {
   status: GameStatus | null;
+  round?: number;
   hydrated: boolean;
   paused: boolean;
   busy: boolean;
   saveState: string;
 }): ControlAvailability {
-  const { status, hydrated, paused, busy, saveState } = input;
+  const { status, round = 1, hydrated, paused, busy, saveState } = input;
   const ready = hydrated && !busy && status !== null;
   const running = status === "countdown" || status === "simulating";
+  const navigable = status === "idle" || status === "completed" || status === "invalid";
   return {
     start: ready && status === "idle",
     shuffle: ready && status === "idle",
     retry: ready && status === "invalid",
     next: ready && status === "completed" && saveState === "saved",
+    prev: ready && navigable && saveState === "saved" && round > 1,
+    skip: ready && navigable && saveState === "saved" && round < TOTAL_ROUNDS,
     pause: ready && running && !paused,
     resume: ready && running && paused,
     reset: ready && (!running || paused) && status !== "revealing",
@@ -56,7 +62,7 @@ export function GameControls({ onOpenConfig, onOpenReset }: GameControlsProps) {
   const paused = useGame((s) => s.paused);
   const busy = useGame((s) => s.busy);
   const saveState = useGame((s) => s.saveState);
-  const can = controlAvailability({ status, hydrated, paused, busy, saveState });
+  const can = controlAvailability({ status, round, hydrated, paused, busy, saveState });
   const store = gameStore.getState;
   const isLast = round >= TOTAL_ROUNDS;
 
@@ -102,6 +108,12 @@ export function GameControls({ onOpenConfig, onOpenReset }: GameControlsProps) {
       </Button>
       <Button icon={<Play size={16} />} disabled={!can.resume} onPress={() => store().resume()} guardMs={250}>
         {t.controls.resume}
+      </Button>
+      <Button icon={<ChevronLeft size={16} />} disabled={!can.prev} onPress={() => store().prevRound()} guardMs={250}>
+        {t.controls.prev}
+      </Button>
+      <Button icon={<SkipForward size={16} />} disabled={!can.skip} onPress={() => store().skipRound()} guardMs={250}>
+        {t.controls.skip}
       </Button>
       <Button variant="ghost" size="sm" icon={<Settings2 size={14} />} disabled={!can.config} onPress={onOpenConfig}>
         {t.controls.config}

@@ -1,12 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Pause } from "lucide-react";
-import { PLAYERS } from "@/config/players";
+import { AlertTriangle, Pause, Trophy } from "lucide-react";
+import { getPlayer, PLAYERS } from "@/config/players";
+import { PRIZE_RANK_COLORS } from "@/config/prizes";
+import { resolveSlotPrizes } from "@/config/round-prizes";
+import { TOTAL_ROUNDS } from "@/config/rounds";
 import { useGame } from "@/hooks/useGame";
 import { useT } from "@/hooks/usePreferences";
 import { pad2 } from "@/lib/i18n";
-import { typeDescription, typeLabel } from "@/lib/i18n/labels";
+import { playerName, rankLabel } from "@/lib/i18n/labels";
 import { getRoundConfig } from "@/lib/round-manager/round-config";
 import { Countdown } from "@/components/game/Countdown";
 import { PlayerSymbol } from "@/components/players/PlayerSymbol";
@@ -22,6 +25,13 @@ export function BoardOverlay() {
   const config = getRoundConfig(session.roundConfigs, currentRound);
   const attemptKey = `${currentRound}-${activeRound?.attempt ?? 0}`;
   const lastInvalid = activeRound?.invalidAttempts.at(-1);
+  const result =
+    status === "revealing" || status === "completed"
+      ? session.results.find((r) => r.roundNumber === currentRound)
+      : undefined;
+  const slotPrizes = result
+    ? resolveSlotPrizes(result.roundNumber, result.arrangement, (rank) => rankLabel(t, rank))
+    : [];
 
   return (
     <div className="pointer-events-none absolute inset-0" style={{ containerType: "inline-size" }}>
@@ -94,16 +104,72 @@ export function BoardOverlay() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {status === "revealing" ? (
+        {(status === "revealing" || status === "completed") && result ? (
           <motion.div
             key={`complete-${currentRound}`}
-            initial={{ opacity: 0, scale: 1.3 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="absolute inset-x-0 top-[30%] text-center"
+            transition={{ duration: 0.35 }}
+            className="absolute inset-0 grid place-items-center bg-black/55 p-[4cqw]"
           >
-            <p className="font-display neon-text text-[clamp(2rem,11cqw,6rem)] leading-none text-white">{t.reveal.title}</p>
+            <motion.div
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, scale: 0.9, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 260, damping: 22 }}
+              className="w-full max-w-[84cqw] border border-pink/80 bg-[#0d0d10]/95 p-[3.2cqw] text-center shadow-[0_0_50px_-10px_rgba(255,43,120,0.75)] backdrop-blur-sm"
+            >
+              <div className="flex items-center justify-center gap-2 text-pink">
+                <Trophy aria-hidden="true" className="h-[clamp(1rem,3.4cqw,1.5rem)] w-[clamp(1rem,3.4cqw,1.5rem)]" />
+                <span className="text-[clamp(0.7rem,2.4cqw,0.95rem)] font-bold uppercase tracking-[0.3em]">
+                  {t.round.label} {pad2(currentRound)}
+                </span>
+              </div>
+              <p className="font-display neon-text mt-1 text-[clamp(1.6rem,7.2cqw,3.4rem)] leading-none text-white">
+                {t.reveal.title}
+              </p>
+              <p className="mt-1 text-[clamp(0.7rem,2.2cqw,0.95rem)] text-white/70">{t.reveal.subtitle}</p>
+
+              <ul className="mt-[2.5cqw] space-y-1.5 text-left">
+                {result.placements.map((p) => {
+                  const player = getPlayer(p.playerId);
+                  const prizeColor = PRIZE_RANK_COLORS[p.prize];
+                  const prizeName = slotPrizes[p.slotIndex] ?? rankLabel(t, p.prize);
+                  return (
+                    <li
+                      key={p.playerId}
+                      className="flex items-center gap-2.5 border border-white/10 bg-white/[0.04] px-2.5 py-1.5"
+                    >
+                      <PlayerSymbol kind={player.symbol} color={player.color} size={20} title={playerName(t, player)} />
+                      <span
+                        className="min-w-[4.5rem] text-[clamp(0.75rem,2.4cqw,0.95rem)] font-bold"
+                        style={{ color: player.color }}
+                      >
+                        {t.players[player.id]}
+                      </span>
+                      <span className="tabular text-[clamp(0.65rem,2cqw,0.8rem)] text-muted">
+                        {t.reveal.landedIn} {p.slotIndex + 1}
+                      </span>
+                      <span
+                        className="ml-auto inline-flex items-center gap-1.5 truncate px-2 py-0.5 text-[clamp(0.7rem,2.2cqw,0.9rem)] font-bold text-[#0a0a0a]"
+                        style={{ backgroundColor: prizeColor }}
+                      >
+                        {prizeName}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {status === "completed" ? (
+                <p className="mt-[2.5cqw] text-[clamp(0.68rem,2.1cqw,0.88rem)] font-semibold uppercase tracking-[0.12em] text-pink">
+                  {currentRound >= TOTAL_ROUNDS ? t.reveal.finishHint : t.reveal.nextHint}
+                </p>
+              ) : null}
+            </motion.div>
           </motion.div>
         ) : null}
       </AnimatePresence>

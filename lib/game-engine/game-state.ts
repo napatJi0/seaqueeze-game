@@ -264,6 +264,52 @@ export function retryRound(session: GameSession, clock: Clock = systemClock): Tr
   );
 }
 
+/** Navigate to another round (1..TOTAL_ROUNDS) when no drop is in progress. */
+const NAVIGABLE_STATUSES: readonly GameStatus[] = ["idle", "completed", "invalid"];
+
+function enterRound(
+  session: GameSession,
+  targetRound: number,
+  clock: Clock,
+  random: RandomSource,
+): GameSession {
+  const existingResult = session.results.find((r) => r.roundNumber === targetRound);
+  if (existingResult) {
+    return touch(session, clock, {
+      status: "completed",
+      currentRound: targetRound,
+      activeRound: null,
+      invalidReason: null,
+      pendingArrangement: null,
+    });
+  }
+  return ensurePendingArrangement(
+    touch(session, clock, {
+      status: "idle",
+      currentRound: targetRound,
+      activeRound: null,
+      invalidReason: null,
+      pendingArrangement: null,
+    }),
+    random,
+  );
+}
+
+/** Jump to previous or next round (1..TOTAL_ROUNDS) without modifying recorded results. */
+export function goToRound(
+  session: GameSession,
+  targetRound: number,
+  clock: Clock = systemClock,
+  random: RandomSource = secureRandom,
+): TransitionResult {
+  if (!NAVIGABLE_STATUSES.includes(session.status)) return fail("invalid_transition");
+  if (!Number.isInteger(targetRound) || targetRound < 1 || targetRound > TOTAL_ROUNDS) {
+    return fail("round_out_of_range");
+  }
+  if (targetRound === session.currentRound) return ok(session);
+  return ok(enterRound(session, targetRound, clock, random));
+}
+
 /** NEXT ROUND: completed → idle (next round) or → finished after round 60. */
 export function nextRound(
   session: GameSession,
@@ -276,18 +322,7 @@ export function nextRound(
     return ok(touch(session, clock, { status: "finished", activeRound: null }));
   }
   // The next round's prize colors are prepared right away, to be shown before START ROUND.
-  return ok(
-    ensurePendingArrangement(
-      touch(session, clock, {
-        status: "idle",
-        currentRound: session.currentRound + 1,
-        activeRound: null,
-        invalidReason: null,
-        pendingArrangement: null,
-      }),
-      random,
-    ),
-  );
+  return ok(enterRound(session, session.currentRound + 1, clock, random));
 }
 
 /**

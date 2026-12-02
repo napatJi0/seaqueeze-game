@@ -13,14 +13,16 @@ import { sessionCompletedThrough, testClock } from "./helpers";
 const base = { hydrated: true, paused: false, busy: false, saveState: "saved" };
 
 describe("operator control availability", () => {
-  it("idle: only start, config, reset", () => {
-    expect(controlAvailability({ ...base, status: "idle" })).toEqual({
-      start: true, shuffle: true, retry: false, next: false, pause: false, resume: false, reset: true, config: true,
+  it("idle: only start, shuffle, skip (from round 1), reset, config", () => {
+    expect(controlAvailability({ ...base, status: "idle", round: 1 })).toEqual({
+      start: true, shuffle: true, retry: false, next: false, prev: false, skip: true, pause: false, resume: false, reset: true, config: true,
     });
+    expect(controlAvailability({ ...base, status: "idle", round: 2 })).toMatchObject({ prev: true, skip: true });
+    expect(controlAvailability({ ...base, status: "idle", round: 60 })).toMatchObject({ prev: true, skip: false });
   });
   it("simulating: only pause", () => {
     expect(controlAvailability({ ...base, status: "simulating" })).toEqual({
-      start: false, shuffle: false, retry: false, next: false, pause: true, resume: false, reset: false, config: false,
+      start: false, shuffle: false, retry: false, next: false, prev: false, skip: false, pause: true, resume: false, reset: false, config: false,
     });
   });
   it("paused: resume and reset", () => {
@@ -52,37 +54,37 @@ describe("UI rendering", () => {
     const { rerender } = render(
       <>{PLAYERS.map((p) => <PlayerCard key={p.id} player={p} />)}</>,
     );
-    for (const name of ["วงกลม", "สามเหลี่ยม", "ดาว", "ร่ม"]) expect(screen.getByText(name)).toBeTruthy();
+    for (const name of ["วงกลม", "สามเหลี่ยม", "ดาว", "หกเหลี่ยม"]) expect(screen.getByText(name)).toBeTruthy();
     act(() => preferencesStore.setState({ language: "en" }));
     rerender(<>{PLAYERS.map((p) => <PlayerCard key={p.id} player={p} />)}</>);
-    for (const name of ["Circle", "Triangle", "Star", "Umbrella"]) expect(screen.getByText(name)).toBeTruthy();
+    for (const name of ["Circle", "Triangle", "Star", "Hexagon"]) expect(screen.getByText(name)).toBeTruthy();
   });
 
-  it("prize slots are color-filled before START ROUND, without rank labels, and START keeps them", () => {
+  it("prize slots show round prizes on colored slots before START ROUND and keep them after landing", () => {
     act(() => preferencesStore.setState({ language: "en" }));
     const { rerender } = render(<PrizeSlots height={80} />);
     const shown = gameStore.getState().session!.pendingArrangement!.arrangement;
-    const before = screen.getAllByRole("img", { name: /^Slot \d: Rank [123]$/ });
+    const before = screen.getAllByRole("img", { name: /^Slot \d: Rank [123] · .+$/ });
     expect(before).toHaveLength(4);
-    before.forEach((el, i) => expect(el.getAttribute("aria-label")).toBe(`Slot ${i + 1}: Rank ${shown[i]}`));
-    expect(screen.queryByText(/Rank/)).toBeNull(); // no visible labels
+    expect(screen.getByText("ไดร์เป่าผม PHILIPS")).toBeTruthy();
+    expect(screen.getByText("หมอนอิง 16 x 16 นิ้ว")).toBeTruthy();
+    expect(screen.getAllByText("แก้วน้ำ")).toHaveLength(2);
     act(() => {
       gameStore.getState().startRound();
     });
     rerender(<PrizeSlots height={80} />);
     expect(gameStore.getState().session!.activeRound!.arrangement).toEqual(shown);
-    screen
-      .getAllByRole("img", { name: /^Slot \d: Rank [123]$/ })
-      .forEach((el, i) => expect(el.getAttribute("aria-label")).toBe(`Slot ${i + 1}: Rank ${shown[i]}`));
+    expect(screen.getAllByRole("img", { name: /^Slot \d: Rank [123] · .+$/ })).toHaveLength(4);
   });
 
-  it("after a valid round each slot shows the player who landed there", () => {
+  it("after a valid round each slot continues showing its prize name (no player symbol)", () => {
     act(() => {
       gameStore.setState({ session: sessionCompletedThrough(1) });
       preferencesStore.setState({ language: "en" });
     });
     render(<PrizeSlots height={80} />);
-    expect(screen.getAllByRole("img", { name: /^Slot \d: Rank [13] · (Circle|Triangle|Star|Umbrella)$/ })).toHaveLength(4);
+    expect(screen.getAllByRole("img", { name: /^Slot \d: Rank [13] · .+$/ })).toHaveLength(4);
+    expect(screen.getByText("ไดร์เป่าผม PHILIPS")).toBeTruthy();
   });
 
   it("controls follow game state and START ROUND starts the countdown", () => {

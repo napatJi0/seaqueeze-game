@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createSession,
   finishReveal,
+  goToRound,
   markInterrupted,
   nextRound,
   releaseBalls,
@@ -127,5 +128,37 @@ describe("game state transitions", () => {
     expect(r.invalidReason).toBe("interrupted");
     expect(r.activeRound!.arrangement).toEqual(s.activeRound!.arrangement);
     expect(r.results).toHaveLength(0);
+  });
+
+  it("can skip forward and go back to previous rounds safely", () => {
+    let s = fresh();
+    expect(goToRound(s, 0, testClock)).toEqual({ ok: false, error: "round_out_of_range" });
+    expect(goToRound(s, 61, testClock)).toEqual({ ok: false, error: "round_out_of_range" });
+
+    // Skip from round 1 to round 2 (unplayed -> idle)
+    s = unwrap(goToRound(s, 2, testClock, seeded(2)));
+    expect(s.currentRound).toBe(2);
+    expect(s.status).toBe("idle");
+    expect(s.pendingArrangement?.roundNumber).toBe(2);
+
+    // Play round 2 to completion, then go back to unplayed round 1 -> idle
+    s = unwrap(startRound(s, seeded(2), testClock));
+    s = unwrap(releaseBalls(s, testClock));
+    s = unwrap(submitAttempt(s, outcomeFor(s, uniqueLandings), testClock));
+    s = unwrap(finishReveal(s, testClock));
+    expect(s.status).toBe("completed");
+
+    s = unwrap(goToRound(s, 1, testClock, seeded(1)));
+    expect(s.currentRound).toBe(1);
+    expect(s.status).toBe("idle");
+
+    // Going forward to already-completed round 2 restores completed state
+    s = unwrap(goToRound(s, 2, testClock, seeded(2)));
+    expect(s.currentRound).toBe(2);
+    expect(s.status).toBe("completed");
+
+    // Cannot navigate during an active drop
+    const active = unwrap(startRound(unwrap(goToRound(s, 1, testClock, seeded(1))), seeded(1), testClock));
+    expect(goToRound(active, 2, testClock)).toEqual({ ok: false, error: "invalid_transition" });
   });
 });

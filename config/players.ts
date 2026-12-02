@@ -6,7 +6,7 @@ export const PLAYERS: readonly Player[] = [
   { id: "triangle", number: 2, symbol: "triangle", color: "#4ade80", colorDeep: "#15803d", ballId: "ball-triangle" },
   // IDs are permanent (saved data); the displayed symbols follow the dalgona cookie set.
   { id: "square", number: 3, symbol: "star", color: "#ef4444", colorDeep: "#991b1b", ballId: "ball-square" },
-  { id: "hexagon", number: 4, symbol: "umbrella", color: "#facc15", colorDeep: "#a16207", ballId: "ball-hexagon" },
+  { id: "hexagon", number: 4, symbol: "hexagon", color: "#facc15", colorDeep: "#a16207", ballId: "ball-hexagon" },
 ] as const;
 
 export const PLAYER_IDS: readonly PlayerId[] = PLAYERS.map((p) => p.id);

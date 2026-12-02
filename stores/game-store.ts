@@ -10,6 +10,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import {
   finishReveal as finishRevealTransition,
+  goToRound as goToRoundTransition,
   markInterrupted,
   nextRound as nextRoundTransition,
   releaseBalls as releaseBallsTransition,
@@ -50,6 +51,8 @@ export interface GameStoreState {
   finishReveal(): boolean;
   retryRound(): boolean;
   nextRound(): boolean;
+  prevRound(): boolean;
+  skipRound(): boolean;
   pause(): boolean;
   resume(): boolean;
   saveRoundConfigs(configs: readonly unknown[]): TransitionResult;
@@ -199,6 +202,16 @@ export function createGameStore(deps: GameStoreDeps = {}): StoreApi<GameStoreSta
         // A round is complete only once its result has been persisted.
         if (get().busy || get().saveState !== "saved") return false;
         return apply(withSession((s) => nextRoundTransition(s, clock, random)));
+      },
+
+      prevRound() {
+        if (get().busy || get().saveState !== "saved") return false;
+        return apply(withSession((s) => goToRoundTransition(s, s.currentRound - 1, clock, random)));
+      },
+
+      skipRound() {
+        if (get().busy || get().saveState !== "saved") return false;
+        return apply(withSession((s) => goToRoundTransition(s, s.currentRound + 1, clock, random)));
       },
 
       pause() {

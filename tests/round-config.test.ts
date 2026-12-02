@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ROUND_PRIZE_SCHEDULE, resolveSlotPrizes } from "@/config/round-prizes";
 import { TOTAL_ROUNDS } from "@/config/rounds";
+import { PRIZE_DISTRIBUTIONS } from "@/config/prizes";
 import { countTypes, createDefaultRoundConfigs, setRoundType } from "@/lib/round-manager/round-config";
 import { validateRoundConfigs } from "@/lib/round-manager/round-validator";
 import { createSession, updateRoundConfigs } from "@/lib/game-engine/game-state";
@@ -50,7 +52,7 @@ describe("round configuration", () => {
     const edited = setRoundType(s.roundConfigs, 2, "A");
     const next = unwrap(updateRoundConfigs(s, edited, testClock));
     expect(next.roundConfigs.find((c) => c.roundNumber === 2)?.prizeType).toBe("A");
-    expect(countTypes(next.roundConfigs)).toEqual({ A: 31, B: 29, C: 0, D: 0 });
+    expect(countTypes(next.roundConfigs)).toEqual({ A: 16, B: 29, C: 13, D: 2 });
   });
 
   it("forbids editing during an active round and changing completed rounds", () => {
@@ -62,5 +64,31 @@ describe("round configuration", () => {
 
     const active = { ...completed, status: "simulating" as const };
     expect(updateRoundConfigs(active, changedFuture, testClock)).toEqual({ ok: false, error: "locked_round_edit" });
+  });
+
+  it("60-round prize schedule matches totals and resolves slot prizes by rank", () => {
+    expect(ROUND_PRIZE_SCHEDULE).toHaveLength(60);
+    let r1 = 0;
+    let r2 = 0;
+    let r3 = 0;
+    for (const entry of ROUND_PRIZE_SCHEDULE) {
+      const counts = { 1: 0, 2: 0, 3: 0 };
+      for (const item of entry.prizes) counts[item.rank] += 1;
+      expect(counts).toEqual({
+        1: PRIZE_DISTRIBUTIONS[entry.prizeType].rank1,
+        2: PRIZE_DISTRIBUTIONS[entry.prizeType].rank2,
+        3: PRIZE_DISTRIBUTIONS[entry.prizeType].rank3,
+      });
+      r1 += counts[1];
+      r2 += counts[2];
+      r3 += counts[3];
+    }
+    expect([r1, r2, r3]).toEqual([15, 73, 152]);
+    expect(resolveSlotPrizes(1, [3, 1, 3, 3], (r) => `Rank ${r}`)).toEqual([
+      "แก้วน้ำ",
+      "ไดร์เป่าผม PHILIPS",
+      "หมอนอิง 16 x 16 นิ้ว",
+      "แก้วน้ำ",
+    ]);
   });
 });

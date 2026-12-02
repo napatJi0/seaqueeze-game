@@ -112,7 +112,7 @@ export function TayjaiLobby() {
                       <span className="rounded-full bg-white/10 px-3 py-1 text-white/80">
                         {exec.title ?? "Executive"}
                       </span>
-                      <span
+                      {/* <span
                         className={`rounded-full px-3 py-1 font-bold ${
                           isCompleted
                             ? "bg-green-500/20 text-green-300 border border-green-500/40"
@@ -124,7 +124,7 @@ export function TayjaiLobby() {
                         {isCompleted
                           ? "ตอบครบแล้ว"
                           : `ถามแล้ว ${askedCount}/${exec.questions.length}`}
-                      </span>
+                      </span> */}
                     </div>
 
                     {/* Character Avatar */}

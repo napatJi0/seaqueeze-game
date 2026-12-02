@@ -173,7 +173,7 @@ function BigOptionCard({
 
       {/* Label Text - Extra Large */}
       <div className="my-auto py-4">
-        <p className="font-display text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight drop-shadow-md">
+        <p className="font-display text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight drop-shadow-md">
           {label}
         </p>
       </div>

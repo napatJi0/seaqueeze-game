@@ -19,7 +19,8 @@ export function GameHeader() {
   const status = session?.status;
   const dropInProgress = status === "countdown" || status === "simulating" || status === "validating";
   const config = session ? getRoundConfig(session.roundConfigs, session.currentRound) : undefined;
-  const type = session?.activeRound?.prizeType ?? config?.prizeType;
+  const result = session?.results.find((r) => r.roundNumber === session.currentRound);
+  const type = session?.activeRound?.prizeType ?? result?.prizeType ?? config?.prizeType;
 
   return (
     <header className="relative z-10 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line bg-black/60 px-3 py-2 backdrop-blur sm:px-5 md:grid-cols-[1fr_auto_1fr]">

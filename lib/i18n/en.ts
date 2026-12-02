@@ -66,7 +66,7 @@ export const en = {
     circle: "Circle",
     triangle: "Triangle",
     square: "Star",
-    hexagon: "Umbrella",
+    hexagon: "Hexagon",
   },
   prize: {
     rank: "Rank",
@@ -84,6 +84,8 @@ export const en = {
     shuffle: "SHUFFLE BALLS",
     retry: "RETRY ROUND",
     next: "NEXT ROUND",
+    prev: "PREV ROUND",
+    skip: "SKIP ROUND",
     finish: "SHOW FINAL RESULTS",
     pause: "PAUSE",
     resume: "RESUME",
@@ -110,6 +112,9 @@ export const en = {
   },
   reveal: {
     title: "ROUND COMPLETE",
+    subtitle: "Round Prize Summary",
+    nextHint: "Press “NEXT ROUND” to continue",
+    finishHint: "Press “SHOW FINAL RESULTS” to view standings",
     summary: "Results",
     landedIn: "Slot",
   },

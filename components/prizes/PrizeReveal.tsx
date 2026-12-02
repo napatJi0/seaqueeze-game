@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { getPlayer } from "@/config/players";
+import { resolveSlotPrizes } from "@/config/round-prizes";
 import { useT } from "@/hooks/usePreferences";
 import { pad2 } from "@/lib/i18n";
 import { playerName, rankLabel } from "@/lib/i18n/labels";
@@ -9,9 +10,10 @@ import type { RoundResult } from "@/types/game";
 import { PlayerSymbol } from "@/components/players/PlayerSymbol";
 import { PrizeBadge } from "./PrizeBadge";
 
-/** Result summary for a completed round: player → slot → prize rank. */
+/** Result summary for a completed round: player → slot → prize. */
 export function PrizeReveal({ result }: { result: RoundResult }) {
   const t = useT();
+  const slotPrizes = resolveSlotPrizes(result.roundNumber, result.arrangement, (rank) => rankLabel(t, rank));
   return (
     <section aria-live="polite" className="space-y-1.5">
       <h3 className="text-xs uppercase tracking-[0.2em] text-muted">
@@ -20,6 +22,7 @@ export function PrizeReveal({ result }: { result: RoundResult }) {
       <ul className="space-y-1">
         {result.placements.map((p, i) => {
           const player = getPlayer(p.playerId);
+          const prizeName = slotPrizes[p.slotIndex] ?? rankLabel(t, p.prize);
           return (
             <motion.li
               key={p.playerId}
@@ -35,7 +38,7 @@ export function PrizeReveal({ result }: { result: RoundResult }) {
               <span className="tabular text-xs text-muted">
                 {t.reveal.landedIn} {p.slotIndex + 1}
               </span>
-              <PrizeBadge rank={p.prize} label={rankLabel(t, p.prize)} size="sm" />
+              <PrizeBadge rank={p.prize} label={prizeName} size="sm" />
             </motion.li>
           );
         })}

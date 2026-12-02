@@ -14,7 +14,7 @@ import { LanguageToggle } from "./LanguageToggle";
 import { PlinkoArt } from "./PlinkoArt";
 import { TayjaiArt } from "./TayjaiArt";
 
-const MARKS: ShapeKind[] = ["circle", "triangle", "star", "umbrella"];
+const MARKS: ShapeKind[] = ["circle", "triangle", "star", "hexagon"];
 const UPCOMING_MARKS: ShapeKind[] = ["star", "umbrella", "triangle"];
 
 /** The central platform: pick a game to run. */

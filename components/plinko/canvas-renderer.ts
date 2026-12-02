@@ -49,25 +49,15 @@ export function traceSymbol(ctx: CanvasRenderingContext2D, kind: PlayerSymbolKin
       ctx.closePath();
       break;
     }
-    case "umbrella": {
-      const R = r * 1.05;
-      const top = cy - r * 0.15;
-      // canopy dome
-      ctx.moveTo(cx - R, top);
-      ctx.arc(cx, top, R, Math.PI, 0);
-      // scalloped hem (three small arcs back to the left edge)
-      const w = (2 * R) / 3;
-      for (let k = 0; k < 3; k++) {
-        const scx = cx + R - w / 2 - k * w;
-        ctx.arc(scx, top, w / 2, 0, Math.PI, true);
+    case "hexagon": {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const x = cx + r * 1.08 * Math.cos(a);
+        const y = cy + r * 1.08 * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
-      // tip
-      ctx.moveTo(cx, top - R);
-      ctx.lineTo(cx, top - R - r * 0.18);
-      // shaft + hook
-      ctx.moveTo(cx, top);
-      ctx.lineTo(cx, top + r * 0.95);
-      ctx.arc(cx - r * 0.24, top + r * 0.95, r * 0.24, 0, Math.PI);
+      ctx.closePath();
       break;
     }
   }
