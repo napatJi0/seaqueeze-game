@@ -4,8 +4,6 @@ import { cloudDeleteKey, cloudGetJson, cloudSetJson, isCloudKvConfigured } from 
 
 const TAYJAI_PROGRESS_KEY = "seaqueeze:tayjai:progress";
 
-export const dynamic = "force-dynamic";
-
 const putSchema = z.object({
   executiveId: z.string().min(1),
   askedIds: z.array(z.string()),

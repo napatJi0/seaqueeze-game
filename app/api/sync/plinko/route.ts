@@ -4,8 +4,6 @@ import { gameSessionSchema } from "@/lib/validation/schemas";
 
 const PLINKO_SESSION_KEY = "seaqueeze:plinko:session";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   if (!isCloudKvConfigured()) {
     return NextResponse.json({ configured: false, session: null }, { headers: { "Cache-Control": "no-store" } });
