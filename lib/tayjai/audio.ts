@@ -1,10 +1,54 @@
 /**
- * Sound effects engine using native Web Audio API.
- * Synthesizes crisp, zero-latency game show sound effects without external audio files.
+ * Sound effects & background music engine using native Web Audio API + HTMLAudioElement.
  */
+
+/**
+ * ตั้งค่าเสียงเพลงพื้นหลัง (Background Music) ช่วงเปิดคำถามเกมทายใจผู้บริหาร
+ * - src: พาธไฟล์เสียงในโฟลเดอร์ public/
+ * - volume: ความดังของเพลง (0.0 = ปิดเสียง, 0.5 = ดังกลาง, 1.0 = ดังสุด)
+ * - loop: true = เล่นวนซ้ำจนกว่าจะกดเฉลยคำตอบ, false = เล่นรอบเดียว
+ */
+export const BGM_CONFIG = {
+  src: "/audio/tayjai-bgm.mp3",
+  volume: 0.45,
+  loop: true,
+} as const;
 
 class SoundEffects {
   private ctx: AudioContext | null = null;
+  private bgm: HTMLAudioElement | null = null;
+
+  private getBgm(): HTMLAudioElement | null {
+    if (typeof window === "undefined") return null;
+    if (!this.bgm) {
+      const audio = new Audio(BGM_CONFIG.src);
+      audio.loop = BGM_CONFIG.loop;
+      audio.volume = BGM_CONFIG.volume;
+      audio.preload = "auto";
+      this.bgm = audio;
+    }
+    return this.bgm;
+  }
+
+  /** เริ่มเล่นเพลงพื้นหลังตั้งแต่ต้น (เมื่อเปิดคำถามขึ้นมา) */
+  startBgm() {
+    const audio = this.getBgm();
+    if (!audio) return;
+    audio.volume = BGM_CONFIG.volume;
+    audio.loop = BGM_CONFIG.loop;
+    if (!audio.paused) return;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // Ignore browser autoplay restrictions if not triggered by user gesture.
+    });
+  }
+
+  /** หยุดเล่นเพลงพื้นหลัง (เมื่อกดเฉลยคำตอบ หรือออกจากหน้าคำถาม) */
+  stopBgm() {
+    if (!this.bgm) return;
+    this.bgm.pause();
+    this.bgm.currentTime = 0;
+  }
 
   private getContext(): AudioContext | null {
     if (typeof window === "undefined") return null;

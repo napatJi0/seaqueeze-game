@@ -33,9 +33,11 @@ describe("operator control availability", () => {
     const c = controlAvailability({ ...base, status: "invalid" });
     expect([c.retry, c.next, c.start]).toEqual([true, false, false]);
   });
-  it("completed: next only once saved", () => {
+  it("completed: next and retry only once saved", () => {
     expect(controlAvailability({ ...base, status: "completed" }).next).toBe(true);
+    expect(controlAvailability({ ...base, status: "completed" }).retry).toBe(true);
     expect(controlAvailability({ ...base, status: "completed", saveState: "saving" }).next).toBe(false);
+    expect(controlAvailability({ ...base, status: "completed", saveState: "saving" }).retry).toBe(false);
     expect(controlAvailability({ ...base, status: "completed", saveState: "error" }).next).toBe(false);
   });
   it("nothing works before hydration", () => {

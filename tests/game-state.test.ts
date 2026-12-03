@@ -88,9 +88,10 @@ describe("game state transitions", () => {
     expect(s.invalidReason).toBe("timeout");
   });
 
-  it("retry is only available after an invalid attempt", () => {
+  it("retry is not available while idle or simulating", () => {
     expect(retryRound(fresh(), testClock).ok).toBe(false);
-    expect(retryRound(sessionCompletedThrough(1), testClock).ok).toBe(false);
+    const sim = unwrap(releaseBalls(unwrap(startRound(fresh(), seeded(1), testClock)), testClock));
+    expect(retryRound(sim, testClock).ok).toBe(false);
   });
 
   it("round completion and progression are manual and sequential", () => {
@@ -160,5 +161,27 @@ describe("game state transitions", () => {
     // Cannot navigate during an active drop
     const active = unwrap(startRound(unwrap(goToRound(s, 1, testClock, seeded(1))), seeded(1), testClock));
     expect(goToRound(active, 2, testClock)).toEqual({ ok: false, error: "invalid_transition" });
+  });
+
+  it("can retry a completed round, removing its old result and preserving locked arrangement", () => {
+    let s = sessionCompletedThrough(1);
+    const firstArrangement = [...s.results[0]!.arrangement];
+    expect(s.status).toBe("completed");
+    expect(s.results).toHaveLength(1);
+
+    s = unwrap(retryRound(s, testClock));
+    expect(s.status).toBe("countdown");
+    expect(s.results).toHaveLength(0);
+    expect(s.playerStats.every((p) => p.roundsCompleted === 0 && p.total === 0)).toBe(true);
+    expect(s.activeRound?.arrangement).toEqual(firstArrangement);
+    expect(s.activeRound?.attempt).toBe(2);
+
+    // Re-completing records the new attempt cleanly
+    s = unwrap(releaseBalls(s, testClock));
+    s = unwrap(submitAttempt(s, outcomeFor(s, uniqueLandings), testClock));
+    s = unwrap(finishReveal(s, testClock));
+    expect(s.status).toBe("completed");
+    expect(s.results).toHaveLength(1);
+    expect(s.results[0]!.attempt).toBe(2);
   });
 });

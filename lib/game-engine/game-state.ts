@@ -251,17 +251,51 @@ export function finishReveal(session: GameSession, clock: Clock = systemClock): 
   return ok(touch(session, clock, { status: "completed" }));
 }
 
-/** Manual operator retry after an invalid attempt. Keeps round + locked arrangement. */
+/**
+ * Manual operator retry:
+ * - From "invalid": keeps round + locked arrangement and starts a new attempt.
+ * - From "completed": removes the current round's recorded result, updates stats,
+ *   keeps the locked arrangement + spawn, and starts a new attempt.
+ */
 export function retryRound(session: GameSession, clock: Clock = systemClock): TransitionResult {
   const active = session.activeRound;
-  if (session.status !== "invalid" || !active) return fail("invalid_transition");
-  return ok(
-    touch(session, clock, {
-      status: "countdown",
-      invalidReason: null,
-      activeRound: { ...active, attempt: active.attempt + 1 },
-    }),
-  );
+  if (session.status === "invalid" && active) {
+    return ok(
+      touch(session, clock, {
+        status: "countdown",
+        invalidReason: null,
+        activeRound: { ...active, attempt: active.attempt + 1 },
+      }),
+    );
+  }
+  if (session.status === "completed") {
+    const recorded = session.results.find((r) => r.roundNumber === session.currentRound);
+    if (!recorded) return fail("invalid_transition");
+    const results = session.results.filter((r) => r.roundNumber !== session.currentRound);
+    const nextActive =
+      active && active.roundNumber === session.currentRound
+        ? { ...active, attempt: active.attempt + 1 }
+        : {
+            roundNumber: recorded.roundNumber,
+            prizeType: recorded.prizeType,
+            spawn: recorded.spawn ? recorded.spawn.map((p) => ({ ...p })) : undefined,
+            arrangement: [...recorded.arrangement],
+            lockedAt: recorded.completedAt,
+            attempt: recorded.attempt + 1,
+            invalidAttempts: [],
+          };
+    return ok(
+      touch(session, clock, {
+        status: "countdown",
+        invalidReason: null,
+        results,
+        playerStats: computePlayerStats(results),
+        activeRound: nextActive,
+        pendingArrangement: null,
+      }),
+    );
+  }
+  return fail("invalid_transition");
 }
 
 /** Navigate to another round (1..TOTAL_ROUNDS) when no drop is in progress. */

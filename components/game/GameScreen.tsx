@@ -1,10 +1,12 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PLAYERS } from "@/config/players";
 import { useGame } from "@/hooks/useGame";
 import { useT } from "@/hooks/usePreferences";
 import { usePrefersReducedMotion } from "@/hooks/useResponsive";
+import { plinkoAudio } from "@/lib/plinko/audio";
 import { gameStore } from "@/stores/game-store";
 import { PlinkoBoard } from "@/components/plinko/PlinkoBoard";
 import { PlayerCard } from "@/components/players/PlayerCard";
@@ -32,12 +34,36 @@ export function GameScreen() {
     void gameStore.getState().hydrate();
   }, []);
 
+  const pathname = usePathname();
+
+  // Loop Plinko background music only while on /plinko (retry on first user gesture if autoplay-blocked).
+  useEffect(() => {
+    if (!pathname?.startsWith("/plinko")) {
+      plinkoAudio.stopBgm();
+      return;
+    }
+    plinkoAudio.startBgm();
+    const unlock = () => plinkoAudio.startBgm();
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      plinkoAudio.stopBgm();
+    };
+  }, [pathname]);
+
   // Coordinated reveal: after the flip animation, the round becomes "completed".
   const status = session?.status;
   useEffect(() => {
-    if (status !== "revealing") return;
-    const id = window.setTimeout(() => gameStore.getState().finishReveal(), reducedMotion ? REVEAL_MS_REDUCED : REVEAL_MS);
-    return () => window.clearTimeout(id);
+    if (status === "revealing") {
+      plinkoAudio.playRoundComplete();
+      const id = window.setTimeout(() => gameStore.getState().finishReveal(), reducedMotion ? REVEAL_MS_REDUCED : REVEAL_MS);
+      return () => window.clearTimeout(id);
+    }
+    if (status === "finished") {
+      plinkoAudio.playGameFinished();
+    }
   }, [status, reducedMotion]);
 
   if (!hydrated || !session) {

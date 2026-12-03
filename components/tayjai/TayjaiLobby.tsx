@@ -7,6 +7,7 @@ import { TAYJAI_EXECUTIVES } from "@/data/tayjai/questions";
 import type { TayjaiExecutive } from "@/data/tayjai/questions";
 import { TayjaiGame } from "./TayjaiGame";
 import { clearAllProgress, loadProgress, syncTayjaiFromCloud } from "./TayjaiEngine";
+import { plinkoAudio } from "@/lib/plinko/audio";
 import Link from "next/link";
 import { ArrowLeft, Play, RotateCcw, X, AlertTriangle } from "lucide-react";
 import { FullscreenButton } from "@/components/platform/FullscreenButton";
@@ -15,6 +16,11 @@ export function TayjaiLobby() {
   const [selected, setSelected] = useState<TayjaiExecutive | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Ensure Plinko BGM never bleeds into Tayjai.
+  useEffect(() => {
+    plinkoAudio.stopBgm();
+  }, []);
 
   // Refresh progress counts on mount or when returning from game
   useEffect(() => {

@@ -38,7 +38,7 @@ export function controlAvailability(input: {
   return {
     start: ready && status === "idle",
     shuffle: ready && status === "idle",
-    retry: ready && status === "invalid",
+    retry: ready && (status === "invalid" || (status === "completed" && saveState === "saved")),
     next: ready && status === "completed" && saveState === "saved",
     prev: ready && navigable && saveState === "saved" && round > 1,
     skip: ready && navigable && saveState === "saved" && round < TOTAL_ROUNDS,

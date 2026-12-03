@@ -1,12 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { GAMES, UPCOMING_GAME_SLOTS } from "@/config/games";
 import { useT } from "@/hooks/usePreferences";
 import { pad2 } from "@/lib/i18n";
+import { plinkoAudio } from "@/lib/plinko/audio";
 import type { ShapeKind } from "@/types/player";
 import { PlayerSymbol } from "@/components/players/PlayerSymbol";
 import { FullscreenButton } from "./FullscreenButton";
@@ -20,6 +22,9 @@ const UPCOMING_MARKS: ShapeKind[] = ["star", "umbrella", "triangle"];
 /** The central platform: pick a game to run. */
 export function Lobby() {
   const t = useT();
+  useEffect(() => {
+    plinkoAudio.stopBgm();
+  }, []);
   return (
     <div className="arena-bg flex min-h-svh flex-col">
       <header className="flex items-center justify-between gap-3 border-b border-line bg-black/60 px-4 py-2 backdrop-blur sm:px-6">

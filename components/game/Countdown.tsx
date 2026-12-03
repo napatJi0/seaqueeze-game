@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useGame } from "@/hooks/useGame";
 import { useT } from "@/hooks/usePreferences";
+import { plinkoAudio } from "@/lib/plinko/audio";
 import { gameStore } from "@/stores/game-store";
 
 const STEP_MS = 1000;
@@ -16,6 +17,10 @@ export function Countdown() {
   const t = useT();
   const paused = useGame((s) => s.paused);
   const [n, setN] = useState(3);
+
+  useEffect(() => {
+    if (!paused) plinkoAudio.playCountdown(n);
+  }, [n, paused]);
 
   useEffect(() => {
     if (paused) return;

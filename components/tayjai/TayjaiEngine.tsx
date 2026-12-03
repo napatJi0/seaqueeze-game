@@ -386,6 +386,18 @@ export function useTayjaiGame(executive: TayjaiExecutive) {
   const handleTimeUp = useCallback(() => setQPhase("time_up"), []);
   const countdown = useCountdown(qPhase === "question", handleTimeUp);
 
+  // Play background music while a question is open (question / time_up) until the host reveals the answer.
+  useEffect(() => {
+    if (currentQuestion && (qPhase === "question" || qPhase === "time_up")) {
+      sound.startBgm();
+    } else {
+      sound.stopBgm();
+    }
+    return () => {
+      sound.stopBgm();
+    };
+  }, [currentQuestion, qPhase]);
+
   const handleLanded = useCallback(
     (index: number) => {
       if (remaining.length === 0) return;
@@ -415,6 +427,7 @@ export function useTayjaiGame(executive: TayjaiExecutive) {
   // Host presses "เฉลยคำตอบ"
   const revealAnswer = useCallback(() => {
     if (!currentQuestion || qPhase === "revealed") return;
+    sound.stopBgm();
     const next = [...askedIds, currentQuestion.id];
     setAskedIds(next);
     saveProgress(executive.id, next);

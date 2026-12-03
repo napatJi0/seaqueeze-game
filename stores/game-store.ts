@@ -206,6 +206,7 @@ export function createGameStore(deps: GameStoreDeps = {}): StoreApi<GameStoreSta
 
       retryRound() {
         if (get().busy) return false;
+        if (get().session?.status === "completed" && get().saveState !== "saved") return false;
         return apply(withSession((s) => retryRoundTransition(s, clock)));
       },
 

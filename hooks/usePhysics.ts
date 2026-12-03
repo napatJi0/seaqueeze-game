@@ -5,6 +5,7 @@ import { BoardRenderer } from "@/components/plinko/canvas-renderer";
 import { type BoardLayout } from "@/lib/physics/board-layout";
 import { PlinkoPhysicsEngine } from "@/lib/physics/physics-engine";
 import { SimulationRunner } from "@/lib/physics/simulation";
+import { plinkoAudio } from "@/lib/plinko/audio";
 import { gameStore, type GameStoreState } from "@/stores/game-store";
 
 /**
@@ -52,6 +53,10 @@ export function usePhysics(
       if (!token) return;
       renderer.duplicateSlots = outcome.duplicateSlots;
       gameStore.getState().submitAttempt({ ...token, ...outcome });
+    });
+
+    const offHit = engine.onObstacleHit((speed) => {
+      plinkoAudio.playHit(speed);
     });
 
     const sync = (state: GameStoreState) => {
@@ -104,6 +109,7 @@ export function usePhysics(
     return () => {
       unsubscribe();
       offFinish();
+      offHit();
       // The physics world is going away: a drop in progress cannot finish naturally.
       gameStore.getState().interruptActiveRound();
       runner.destroy();

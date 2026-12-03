@@ -112,6 +112,30 @@ export class PlinkoPhysicsEngine {
   private phaseValue: EnginePhase = "ready";
   private outcomeValue: EngineOutcome | null = null;
   private finishListeners = new Set<(o: EngineOutcome) => void>();
+  private hitListeners = new Set<(speed: number, label: string) => void>();
+  private readonly handleCollisionStart = (event: Matter.IEventCollision<Matter.Engine>) => {
+    if (this.phaseValue !== "running" || this.hitListeners.size === 0) return;
+    for (const pair of event.pairs) {
+      const a = pair.bodyA;
+      const b = pair.bodyB;
+      const ball = a.label === BALL_LABEL ? a : b.label === BALL_LABEL ? b : null;
+      const other = ball === a ? b : a;
+      if (!ball || other.isSensor) continue;
+      if (
+        other.label === "peg" ||
+        other.label === "ramp" ||
+        other.label === "ramp-cap" ||
+        other.label === "deflector" ||
+        other.label === "divider-cap" ||
+        other.label === "wall"
+      ) {
+        const speed = Matter.Body.getSpeed(ball);
+        if (speed > 0.35) {
+          for (const listener of this.hitListeners) listener(speed, other.label);
+        }
+      }
+    }
+  };
 
   constructor(layout: BoardLayout, random: RandomSource = secureRandom, spawn?: readonly SpawnPoint[]) {
     this.layout = layout;
@@ -124,6 +148,7 @@ export class PlinkoPhysicsEngine {
     });
     this.tracker = new SlotSensorTracker();
     this.buildStaticWorld();
+    Matter.Events.on(this.engine, "collisionStart", this.handleCollisionStart);
     this.resetBalls(spawn);
   }
 
@@ -142,6 +167,11 @@ export class PlinkoPhysicsEngine {
   onFinish(listener: (o: EngineOutcome) => void): () => void {
     this.finishListeners.add(listener);
     return () => this.finishListeners.delete(listener);
+  }
+
+  onObstacleHit(listener: (speed: number, label: string) => void): () => void {
+    this.hitListeners.add(listener);
+    return () => this.hitListeners.delete(listener);
   }
 
   /**
@@ -290,7 +320,9 @@ export class PlinkoPhysicsEngine {
   }
 
   destroy(): void {
+    Matter.Events.off(this.engine, "collisionStart", this.handleCollisionStart);
     this.finishListeners.clear();
+    this.hitListeners.clear();
     this.tracker.destroy();
     Matter.Composite.clear(this.engine.world, false);
     Matter.Engine.clear(this.engine);
